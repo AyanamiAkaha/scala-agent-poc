@@ -1,3 +1,5 @@
+package com.frater260.dbagent.tools
+
 import sttp.ai.core.agent.AgentTool
 import sttp.ai.core.json.SnakePickle
 import sttp.tapir.Schema

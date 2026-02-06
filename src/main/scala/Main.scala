@@ -5,7 +5,7 @@ import scribe._
 
 import com.frater260.dbagent.commands.{ChatCommand, OneShotCommand}
 
-object Main extends CommandsEntryPoint {
+object DbAgentApp extends CommandsEntryPoint {
   val progName = "db-agent"
   val commands = Seq(ChatCommand, OneShotCommand)
   override val enableCompletionsCommand = true
