@@ -26,7 +26,8 @@ object NBlessesTestCommand extends Command[SharedOptions] {
       contents = horizontally(Seq(
         text(() => s"Count: ${counter.get()}"),
         flexibleSpace(),
-        text(() => s"Time: ${LocalTime.now().format(timeFmt)}")
+        // Use the Clock widget for a live-updating time display in the status bar
+        clock(format = "HH:mm:ss")
       ))
     )
 
@@ -46,8 +47,9 @@ object NBlessesTestCommand extends Command[SharedOptions] {
       try
         while (!Thread.currentThread().isInterrupted) do
           // Append an informational line every second-ish
-          val now = LocalTime.now().format(timeFmt)
-          val line = Line(s"[${now}] tick ${counter.incrementAndGet()}")
+          // Only append a simple tick counter to the scrollback; the
+          // status bar shows the live time via the Clock widget.
+          val line = Line(s"tick ${counter.incrementAndGet()}")
           buf = buf.append(line)
 
           val bs = BufferState().withBuffer("main", buf)
@@ -55,7 +57,7 @@ object NBlessesTestCommand extends Command[SharedOptions] {
           // Render the UI; not forcing full redraw so diffing can work
           renderer.render(layout, bs, forceRedraw = false)
 
-          Thread.sleep(500)
+          Thread.sleep(1000)
       catch
         case _: InterruptedException => // exit cleanly
       finally
