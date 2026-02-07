@@ -68,13 +68,13 @@ class AnsiBackend extends TerminalBackend:
     esc(s"${row + 1};${col + 1}H")
 
   override def print(text: String, style: Style): Unit =
-    val codes = scala.collection.mutable.ArrayBuffer.empty[Int]
+    val codes = scala.collection.mutable.ArrayBuffer.empty[String]
 
-    if style.bold then codes += 1
-    if style.dim then codes += 2
-    if style.italic then codes += 3
-    if style.underline then codes += 4
-    if style.reverse then codes += 7
+    if style.bold then codes += "1"
+    if style.dim then codes += "2"
+    if style.italic then codes += "3"
+    if style.underline then codes += "4"
+    if style.reverse then codes += "7"
 
     style.fg.foreach(c => codes += fgCode(c))
     style.bg.foreach(c => codes += bgCode(c))
@@ -87,45 +87,45 @@ class AnsiBackend extends TerminalBackend:
     if codes.nonEmpty then
       esc("0m") // reset
 
-  private def fgCode(c: Color): Int = c match
-    case Color.Black         => 30
-    case Color.Red           => 31
-    case Color.Green         => 32
-    case Color.Yellow        => 33
-    case Color.Blue          => 34
-    case Color.Magenta       => 35
-    case Color.Cyan          => 36
-    case Color.White         => 37
-    case Color.BrightBlack   => 90
-    case Color.BrightRed     => 91
-    case Color.BrightGreen   => 92
-    case Color.BrightYellow  => 93
-    case Color.BrightBlue    => 94
-    case Color.BrightMagenta => 95
-    case Color.BrightCyan    => 96
-    case Color.BrightWhite   => 97
-    case Color.Rgb(_, _, _)  => 38 // handled specially below
-    case Color.Ansi256(_)    => 38
+  private def fgCode(c: Color): String = c match
+    case Color.Black         => "30"
+    case Color.Red           => "31"
+    case Color.Green         => "32"
+    case Color.Yellow        => "33"
+    case Color.Blue          => "34"
+    case Color.Magenta       => "35"
+    case Color.Cyan          => "36"
+    case Color.White         => "37"
+    case Color.BrightBlack   => "90"
+    case Color.BrightRed     => "91"
+    case Color.BrightGreen   => "92"
+    case Color.BrightYellow  => "93"
+    case Color.BrightBlue    => "94"
+    case Color.BrightMagenta => "95"
+    case Color.BrightCyan    => "96"
+    case Color.BrightWhite   => "97"
+    case Color.Rgb(r, g, b)  => s"38;2;$r;$g;$b"
+    case Color.Ansi256(n)    => s"38;5;$n"
 
-  private def bgCode(c: Color): Int = c match
-    case Color.Black         => 40
-    case Color.Red           => 41
-    case Color.Green         => 42
-    case Color.Yellow        => 43
-    case Color.Blue          => 44
-    case Color.Magenta       => 45
-    case Color.Cyan          => 46
-    case Color.White         => 47
-    case Color.BrightBlack   => 100
-    case Color.BrightRed     => 101
-    case Color.BrightGreen   => 102
-    case Color.BrightYellow  => 103
-    case Color.BrightBlue    => 104
-    case Color.BrightMagenta => 105
-    case Color.BrightCyan    => 106
-    case Color.BrightWhite   => 107
-    case Color.Rgb(_, _, _)  => 48
-    case Color.Ansi256(_)    => 48
+  private def bgCode(c: Color): String = c match
+    case Color.Black         => "40"
+    case Color.Red           => "41"
+    case Color.Green         => "42"
+    case Color.Yellow        => "43"
+    case Color.Blue          => "44"
+    case Color.Magenta       => "45"
+    case Color.Cyan          => "46"
+    case Color.White         => "47"
+    case Color.BrightBlack   => "100"
+    case Color.BrightRed     => "101"
+    case Color.BrightGreen   => "102"
+    case Color.BrightYellow  => "103"
+    case Color.BrightBlue    => "104"
+    case Color.BrightMagenta => "105"
+    case Color.BrightCyan    => "106"
+    case Color.BrightWhite   => "107"
+    case Color.Rgb(r, g, b)  => s"48;2;$r;$g;$b"
+    case Color.Ansi256(n)    => s"48;5;$n"
 
   override def clear(): Unit = esc("2J")
 

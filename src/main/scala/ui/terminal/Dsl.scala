@@ -48,6 +48,14 @@ object Dsl:
   def flexibleSpace(): Widget =
     Widget.FlexibleSpace()
 
+  /** Horizontal gap — renders as blank space of the given width. */
+  def hSpace(width: Size = Size.Fixed(1)): Widget =
+    Widget.HSpace(width)
+
+  /** Vertical spacer — renders as blank lines of the given height. */
+  def vSpace(height: Size = Size.Fixed(1)): Widget =
+    Widget.VSpace(height)
+
   /** Live clock widget. */
   def clock(format: String = "HH:mm:ss", style: Style = Style.Default): Widget =
     Widget.Clock(format, style)

@@ -4,3 +4,4 @@
 .bsp
 .vscode
 .scala-build
+coverage/

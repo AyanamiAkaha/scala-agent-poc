@@ -26,18 +26,18 @@ object Frame:
   */
 case class BufferState(
     buffers: Map[String, ScrollbackBuffer] = Map.empty,
-    scrollPositions: Map[String, Int] = Map.empty
+    scrollPositions: Map[String, ScrollPosition] = Map.empty
 ) derives CanEqual:
   def getBuffer(id: String): ScrollbackBuffer =
     buffers.getOrElse(id, ScrollbackBuffer.Empty)
 
-  def getScrollPos(id: String): Int =
-    scrollPositions.getOrElse(id, -1) // -1 = auto-scroll to bottom
+  def getScrollPos(id: String): ScrollPosition =
+    scrollPositions.getOrElse(id, ScrollPosition.FollowTail)
 
   def withBuffer(id: String, buf: ScrollbackBuffer): BufferState =
     copy(buffers = buffers.updated(id, buf))
 
-  def withScrollPos(id: String, pos: Int): BufferState =
+  def withScrollPos(id: String, pos: ScrollPosition): BufferState =
     copy(scrollPositions = scrollPositions.updated(id, pos))
 
 /** Stateless renderer.
@@ -153,9 +153,17 @@ class Renderer(backend: TerminalBackend):
       case Widget.ScrollPane(bufferId, _, _, style) =>
         val buffer = bufferState.getBuffer(bufferId)
         val scrollPos = bufferState.getScrollPos(bufferId)
-        val visibleLines =
-          if scrollPos < 0 then buffer.tail(region.height)
-          else buffer.slice(scrollPos, region.height)
+        // Resolve FollowTail sentinel to actual viewport height
+        val resolvedPos = scrollPos match
+          case ScrollPosition.FromEnd(Int.MaxValue) =>
+            ScrollPosition.FromEnd(region.height)
+          case other => other
+        val visibleLines = buffer.getDisplayLines(
+          viewportWidth = region.width,
+          scrollPosition = resolvedPos,
+          maxDisplayLines = region.height,
+          wrapBehavior = WrapBehavior.Wrap // default wrap for scroll panes
+        )
         for (line, rowIdx) <- visibleLines.zipWithIndex if rowIdx < region.height do
           var col = region.col
           for span <- line.spans do
@@ -178,6 +186,12 @@ class Renderer(backend: TerminalBackend):
 
       case Widget.FlexibleSpace() =>
         () // Just takes up space — filled with blanks by default
+
+      case Widget.HSpace(_) =>
+        () // Blank horizontal gap — default grid cells are already spaces
+
+      case Widget.VSpace(_) =>
+        () // Blank vertical gap — default grid cells are already spaces
 
       case Widget.Clock(format, style) =>
         val time = LocalTime.now().format(DateTimeFormatter.ofPattern(format))
@@ -276,6 +290,10 @@ class Renderer(backend: TerminalBackend):
     case Widget.Binding(_, thunk, _)  => Left(thunk().length) // estimate
     case Widget.Clock(fmt, _)         => Left(fmt.length)
     case Widget.FlexibleSpace()       => Right(1)
+    case Widget.HSpace(Size.Fixed(n))     => Left(n)
+    case Widget.HSpace(Size.Flexible(w))  => Right(w)
+    case Widget.HSpace(Size.Full)         => Right(1)
+    case Widget.VSpace(_)                 => Right(1)
     case Widget.HStack(_, Size.Fixed(n))  => Left(n)
     case Widget.HStack(_, Size.Flexible(w)) => Right(w)
     case Widget.HStack(_, Size.Full)  => Right(1)
@@ -324,6 +342,10 @@ class Renderer(backend: TerminalBackend):
     case Widget.Binding(_, _, _)      => Left(1)
     case Widget.Clock(_, _)           => Left(1)
     case Widget.FlexibleSpace()       => Right(1)
+    case Widget.HSpace(_)              => Left(1)
+    case Widget.VSpace(Size.Fixed(n))     => Left(n)
+    case Widget.VSpace(Size.Flexible(w))  => Right(w)
+    case Widget.VSpace(Size.Full)         => Right(1)
     case Widget.HStack(_, _)          => Left(1)
     case Widget.VStack(_, Size.Fixed(n))      => Left(n)
     case Widget.VStack(_, Size.Flexible(w))   => Right(w)

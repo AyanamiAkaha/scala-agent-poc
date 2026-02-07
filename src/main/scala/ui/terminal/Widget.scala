@@ -45,5 +45,11 @@ enum Widget derives CanEqual:
   /** Expands to fill remaining horizontal space in an `HStack`. */
   case FlexibleSpace()
 
+  /** Horizontal gap — fixed or flexible width, renders as blank space. */
+  case HSpace(width: Size = Size.Fixed(1))
+
+  /** Vertical spacer — fixed or flexible height, renders as blank lines. */
+  case VSpace(height: Size = Size.Fixed(1))
+
   /** A live clock widget — special-cased binding that ticks every second. */
   case Clock(format: String = "HH:mm:ss", style: Style = Style.Default)
