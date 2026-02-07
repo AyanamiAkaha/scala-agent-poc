@@ -51,11 +51,6 @@ final case class ScrollbackBuffer(
   def appendAll(newLines: Seq[Line]): ScrollbackBuffer =
     ScrollbackBuffer(lines ++ newLines)
 
-  /** Replace the line at `index` with `line`. */
-  def replace(index: Int, line: Line): ScrollbackBuffer =
-    require(index >= 0 && index < lines.size, s"Index $index out of bounds [0, ${lines.size})")
-    ScrollbackBuffer(lines.updated(index, line))
-
   /** Slice visible lines for viewport rendering.
     *
     * @param offset first visible line index (scroll position)
