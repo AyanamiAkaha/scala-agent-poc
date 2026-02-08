@@ -34,6 +34,19 @@ trait TerminalBackend:
   /** Leave raw / alternate-screen mode. */
   def leaveRawMode(): Unit
 
+  /** Read a single byte from stdin. Blocks until available.
+    *
+    * Returns the byte value, or -1 on EOF.
+    */
+  def readByte(): Int
+
+  /** Return the number of bytes available for reading without blocking.
+    *
+    * Used by the key parser to distinguish a bare Escape press from an
+    * escape sequence.
+    */
+  def available(): Int
+
   /** Hide the cursor. */
   def hideCursor(): Unit
 
@@ -134,6 +147,11 @@ class AnsiBackend extends TerminalBackend:
   override def flush(): Unit = out.flush()
 
   override def enterRawMode(): Unit =
+    // Put terminal into raw mode (no line buffering, no echo)
+    ProcessBuilder("stty", "-icanon", "-echo", "min", "1")
+      .redirectInput(ProcessBuilder.Redirect.INHERIT)
+      .start()
+      .waitFor()
     write("\u001b[?1049h") // enter alternate screen
     esc("?25l")            // hide cursor
     flush()
@@ -142,9 +160,20 @@ class AnsiBackend extends TerminalBackend:
     write("\u001b[?1049l") // leave alternate screen
     esc("?25h")            // show cursor
     flush()
+    // Restore terminal to cooked mode
+    ProcessBuilder("stty", "sane")
+      .redirectInput(ProcessBuilder.Redirect.INHERIT)
+      .start()
+      .waitFor()
 
   override def hideCursor(): Unit =
     esc("?25l")
+
+  override def readByte(): Int =
+    System.in.read()
+
+  override def available(): Int =
+    System.in.available()
 
   override def showCursor(): Unit =
     esc("?25h")
