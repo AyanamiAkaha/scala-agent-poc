@@ -33,7 +33,7 @@ private def setupLogger(logLevelEnv: Option[String], verbosity: Int): Unit = {
 private def configureAgent(tools: Seq[AgentTool[?]]): Either[String, Agent[Identity]] = {
   AgentConfig(
     maxIterations = 10,
-    systemPrompt = Some("You are a helpful assistant for managing databases."),
+    systemPrompt = Some("You are a helpful assistant for managing databases. This is a test playground for interactive tools."),
     userTools = tools
   ).map(config => OpenAIAgent.synchronous(OpenAI.fromEnv, "gpt-4o-mini", config))
 }
