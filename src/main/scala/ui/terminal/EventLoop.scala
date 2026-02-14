@@ -6,6 +6,8 @@ import ox.discard
 import java.util.concurrent.atomic.AtomicBoolean
 import scala.collection.mutable.ArrayBuffer
 
+private object NoMoreEvents
+
 /** Central input event loop managing terminal key events.
   *
   * Reads raw keys from the terminal backend on a background thread, sends
@@ -108,9 +110,9 @@ class EventLoop(backend: TerminalBackend):
   def processEvents(): Unit =
     var continue = true
     while continue do
-      channel.receiveOrClosed() match
-        case _: ChannelClosed => continue = false
-        case key: Key         => dispatchKey(key)
+      select(channel.receiveClause, Default(NoMoreEvents)) match
+        case channel.Received(key) => dispatchKey(key)
+        case DefaultResult(_)      => continue = false
 
   private def dispatchKey(key: Key): Unit =
     // Iterate from top of stack (last element) to bottom (first element)
