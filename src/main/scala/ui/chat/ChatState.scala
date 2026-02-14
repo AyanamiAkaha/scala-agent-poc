@@ -1,5 +1,6 @@
 package com.frater260.dbagent.ui.chat
 
+import com.frater260.dbagent.commands.resolveModelName
 import com.frater260.nblesses.ScrollbackBuffer
 import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.Promise
@@ -7,7 +8,7 @@ import scala.concurrent.Promise
 case class ChatStateSnapshot(
     chatBuffer: ScrollbackBuffer = ScrollbackBuffer.Empty,
     dbUri: String = "postgresql://localhost/db",
-    modelName: String = "gpt-4o-mini",
+    modelName: String = resolveModelName,
     isConnected: Boolean = false,
     pendingQuestion: Option[QuestionState] = None,
     inputHeight: Int = 1

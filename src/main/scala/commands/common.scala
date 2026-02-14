@@ -30,13 +30,18 @@ private def setupLogger(logLevelEnv: Option[String], verbosity: Int): Unit = {
     .replace()
 }
 
-private def configureAgent(tools: Seq[AgentTool[?]]): Either[String, Agent[Identity]] = {
+val DefaultModel = "gpt-5.2"
+val DefaultMaxIterations = 20
+val DefaultSystemPrompt = "You are a helpful assistant for managing databases. This is a test playground for interactive tools."
+
+def resolveModelName: String = sys.env.getOrElse("OPENAI_MODEL", DefaultModel)
+
+def configureAgent(tools: Seq[AgentTool[?]]): Either[String, Agent[Identity]] =
   AgentConfig(
-    maxIterations = 10,
-    systemPrompt = Some("You are a helpful assistant for managing databases. This is a test playground for interactive tools."),
+    maxIterations = DefaultMaxIterations,
+    systemPrompt = Some(DefaultSystemPrompt),
     userTools = tools
-  ).map(config => OpenAIAgent.synchronous(OpenAI.fromEnv, "gpt-4o-mini", config))
-}
+  ).map(config => OpenAIAgent.synchronous(OpenAI.fromEnv, resolveModelName, config))
 
 def bootstrap(options: SharedOptions, tools: Seq[AgentTool[?]]): Either[String, Agent[Identity]] = {
   setupLogger(sys.env.get("LOG_LEVEL"), options.verbose.value)

@@ -2,14 +2,11 @@ package com.frater260.dbagent.commands
 
 import caseapp._
 import ox._
-import scribe._
 
 import com.frater260.dbagent.tools._
 import com.frater260.dbagent.ui.chat._
 import com.frater260.nblesses._
 import sttp.ai.core.agent._
-import sttp.ai.openai.OpenAI
-import sttp.ai.openai.agent.OpenAIAgent
 import sttp.client4.DefaultSyncBackend
 import sttp.shared.Identity
 import java.time.LocalTime
@@ -30,8 +27,10 @@ object ChatUICommand extends Command[ChatUICmdOptions]:
   private val timeFmt = DateTimeFormatter.ofPattern("HH:mm:ss")
 
   def run(options: ChatUICmdOptions, args: RemainingArgs): Unit = supervised {
+    LoggingSetup.setupFileLogging()
+    
     val messageQueue = ConcurrentLinkedQueue[String]()
-    val modelName = sys.env.getOrElse("OPENAI_MODEL", "gpt-4o-mini")
+    val modelName = resolveModelName
     
     val state = ChatState(ChatStateSnapshot(
       chatBuffer = ScrollbackBuffer("Welcome to db-agent chat UI.", "Type a message and press Enter to send. Press Ctrl+C to exit."),
@@ -48,9 +47,7 @@ object ChatUICommand extends Command[ChatUICmdOptions]:
         messageQueue.add(text)
     }
 
-    val agentResult = configureChatAgent(state, modelName)
-    
-    agentResult match
+    configureAgent(Seq(interactiveQuestionTool(state))) match
       case Left(err) =>
         state.appendToChat(formatSystem(s"Failed to configure agent: $err"))
       case Right(agent) =>
@@ -70,7 +67,6 @@ object ChatUICommand extends Command[ChatUICmdOptions]:
     while !Thread.currentThread().isInterrupted do
       val msg = messageQueue.poll()
       if msg != null then
-        state.appendToChat(formatSystem(s"Processing: $msg"))
         try
           val response = agent.run(msg)(backend)
           state.appendToChat(formatMessage("Agent", response.finalAnswer))
@@ -79,20 +75,6 @@ object ChatUICommand extends Command[ChatUICmdOptions]:
             state.appendToChat(formatSystem(s"Error: ${e.getClass.getSimpleName}: ${e.getMessage}"))
       else
         Thread.sleep(50)
-
-  private def configureChatAgent(state: ChatState, modelName: String): Either[String, Agent[Identity]] =
-    try
-      AgentConfig(
-        maxIterations = 10,
-        systemPrompt = Some(
-          """You are a helpful assistant for managing databases. 
-            |This is a test playground for interactive tools.
-            |You can ask questions using the askQuestion tool to interact with the user.""".stripMargin
-        ),
-        userTools = Seq(interactiveQuestionTool(state))
-      ).map(config => OpenAIAgent.synchronous(OpenAI.fromEnv, modelName, config))
-    catch
-      case e: Exception => Left(s"${e.getClass.getSimpleName}: ${e.getMessage}")
 
   private def runUILoop(state: ChatState, input: TextInput, inputView: ConstrainedTextInputView): Unit =
     NblessesApp.run { (renderer, backend) =>
