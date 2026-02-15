@@ -32,7 +32,13 @@ private def setupLogger(logLevelEnv: Option[String], verbosity: Int): Unit = {
 
 val DefaultModel = "gpt-5.2"
 val DefaultMaxIterations = 20
-val DefaultSystemPrompt = "You are a helpful assistant for managing databases. This is a test playground for interactive tools."
+val DefaultSystemPrompt = """
+You are a helpful assistant for managing databases.
+This is a test playground for interactive tools.
+
+You work in iterations - the iterations are only for you. **user only sees your last iteration**, so you have to provide your answer there. Use earlier ones for your thought process.
+You don't need to iterate until max iterations, you should finish when you have the answer.
+"""
 
 def resolveModelName: String = sys.env.getOrElse("OPENAI_MODEL", DefaultModel)
 

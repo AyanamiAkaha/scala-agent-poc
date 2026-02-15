@@ -4,17 +4,19 @@ import com.frater260.nblesses._
 import com.frater260.nblesses.Dsl._
 
 object QuestionWidget:
-  private val headerStyle: Style = Style.Default.withBold.withFg(Color.Yellow)
-  private val questionStyle: Style = Style.Default
-  private val keyStyle: Style = Style.Default.withFg(Color.Cyan)
-  private val labelStyle: Style = Style.Default
+  private def headerStyle(using Theme): Style =
+    themed("question.header", Style.Default.withBold.withFg(Color.Yellow))
+  private def questionStyle(using Theme): Style =
+    themed("question.text", Style.Default)
+  private def keyStyle(using Theme): Style =
+    themed("question.key", Style.Default.withFg(Color.Cyan))
 
-  def render(state: ChatState): Widget =
+  def render(state: ChatState)(using Theme): Widget =
     state.snapshot.pendingQuestion match
       case None => Widget.VSpace(Size.Fixed(0))
       case Some(q) => renderQuestion(q)
 
-  private def renderQuestion(q: QuestionState): Widget =
+  private def renderQuestion(q: QuestionState)(using Theme): Widget =
     val optionsLine = q.options.map { case (key, label) =>
       s"[$key] $label"
     }.mkString("  ")
@@ -22,5 +24,5 @@ object QuestionWidget:
     vertically(Seq(
       text("── Question ──", headerStyle),
       text(q.question, questionStyle),
-      text(optionsLine, labelStyle)
+      text(optionsLine, keyStyle)
     ), height = Size.Fixed(3))

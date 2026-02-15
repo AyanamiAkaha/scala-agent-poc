@@ -29,11 +29,21 @@ object ChatUICommand extends Command[ChatUICmdOptions]:
   def run(options: ChatUICmdOptions, args: RemainingArgs): Unit = supervised {
     LoggingSetup.setupFileLogging()
     
+    given Theme = Theme.fromLines(Seq(
+      "chat.user.fg: bright-white",
+      "chat.agent.fg: green",
+      "chat.agent.dim.fg: bright-black",
+      "chat.system.fg: yellow"
+    ))
+    
     val messageQueue = ConcurrentLinkedQueue[String]()
     val modelName = resolveModelName
     
     val state = ChatState(ChatStateSnapshot(
-      chatBuffer = ScrollbackBuffer("Welcome to db-agent chat UI.", "Type a message and press Enter to send. Press Ctrl+C to exit."),
+      chatBuffer = ScrollbackBuffer(Vector(
+        Line("Welcome to db-agent chat UI.", ChatTheme.systemStyle),
+        Line("Type a message and press Enter to send. Press Ctrl+C to exit.", ChatTheme.systemStyle)
+      )),
       isConnected = false,
       modelName = modelName
     ))
@@ -43,16 +53,16 @@ object ChatUICommand extends Command[ChatUICmdOptions]:
     
     input.onSubmit { text =>
       if text.nonEmpty then
-        state.appendToChat(formatMessage("User", text))
+        state.appendLine(formatUserMessage(text))
         messageQueue.add(text)
     }
 
     configureAgent(Seq(interactiveQuestionTool(state))) match
       case Left(err) =>
-        state.appendToChat(formatSystem(s"Failed to configure agent: $err"))
+        state.appendLine(formatSystemMessage(s"Failed to configure agent: $err"))
       case Right(agent) =>
         state.setConnected(true)
-        state.appendToChat(formatSystem(s"Agent connected (model: $modelName)"))
+        state.appendLine(formatSystemMessage(s"Agent connected (model: $modelName)"))
         
         fork {
           runAgentLoop(agent, state, messageQueue)
@@ -61,7 +71,7 @@ object ChatUICommand extends Command[ChatUICmdOptions]:
         runUILoop(state, input, inputView)
   }
 
-  private def runAgentLoop(agent: Agent[Identity], state: ChatState, messageQueue: ConcurrentLinkedQueue[String]): Unit =
+  private def runAgentLoop(agent: Agent[Identity], state: ChatState, messageQueue: ConcurrentLinkedQueue[String])(using Theme): Unit =
     val backend = DefaultSyncBackend()
     
     while !Thread.currentThread().isInterrupted do
@@ -69,14 +79,16 @@ object ChatUICommand extends Command[ChatUICmdOptions]:
       if msg != null then
         try
           val response = agent.run(msg)(backend)
-          state.appendToChat(formatMessage("Agent", response.finalAnswer))
+          for toolCall <- response.toolCalls do
+            state.appendLine(formatAgentThought(s"[${toolCall.toolName}] ${toolCall.input}"))
+          state.appendLine(formatAgentMessage(response.finalAnswer))
         catch
           case e: Exception =>
-            state.appendToChat(formatSystem(s"Error: ${e.getClass.getSimpleName}: ${e.getMessage}"))
+            state.appendLine(formatSystemMessage(s"Error: ${e.getClass.getSimpleName}: ${e.getMessage}"))
       else
         Thread.sleep(50)
 
-  private def runUILoop(state: ChatState, input: TextInput, inputView: ConstrainedTextInputView): Unit =
+  private def runUILoop(state: ChatState, input: TextInput, inputView: ConstrainedTextInputView)(using Theme): Unit =
     NblessesApp.run { (renderer, backend) =>
       val eventLoop = EventLoop(backend)
       val chatHandler = createChatHandler(state, input)
@@ -100,7 +112,7 @@ object ChatUICommand extends Command[ChatUICmdOptions]:
         eventLoop.stop()
     }
 
-  private def createChatHandler(state: ChatState, input: TextInput): InputHandler = new InputHandler:
+  private def createChatHandler(state: ChatState, input: TextInput)(using Theme): InputHandler = new InputHandler:
     override def handleKey(key: Key): HandlerResult =
       state.snapshot.pendingQuestion match
         case Some(q) => handleQuestionKey(q, state, key)
@@ -113,7 +125,7 @@ object ChatUICommand extends Command[ChatUICmdOptions]:
           if idx < q.options.length then
             val answer = q.options(idx)._2
             state.answerQuestion(answer)
-            state.appendToChat(formatMessage("User", s"[Selected: $answer]"))
+            state.appendLine(formatUserMessage(s"[Selected: $answer]"))
           HandlerResult.Consumed
         case _ => HandlerResult.PassThrough
 
@@ -133,10 +145,32 @@ object ChatUICommand extends Command[ChatUICmdOptions]:
     val effectiveLines = math.max(lineCount, (contentLength / 78) + 1)
     state.setInputHeight(math.max(1, math.min(5, effectiveLines)))
 
-  private def formatMessage(sender: String, text: String): String =
+  private def formatUserMessage(text: String)(using Theme): Line =
     val time = LocalTime.now().format(timeFmt)
-    s"$time <$sender> $text"
+    Line(Seq(
+      Span(s"$time ", Style.Default),
+      Span("<User>", ChatTheme.userStyle),
+      Span(s" $text", ChatTheme.userStyle)
+    ))
 
-  private def formatSystem(text: String): String =
+  private def formatAgentMessage(text: String)(using Theme): Line =
     val time = LocalTime.now().format(timeFmt)
-    s"$time * $text"
+    Line(Seq(
+      Span(s"$time ", Style.Default),
+      Span("<Agent>", ChatTheme.agentStyle),
+      Span(s" $text", ChatTheme.agentStyle)
+    ))
+
+  private def formatAgentThought(text: String)(using Theme): Line =
+    val time = LocalTime.now().format(timeFmt)
+    Line(Seq(
+      Span(s"$time ", Style.Default),
+      Span(s"* $text", ChatTheme.agentDimStyle)
+    ))
+
+  private def formatSystemMessage(text: String)(using Theme): Line =
+    val time = LocalTime.now().format(timeFmt)
+    Line(Seq(
+      Span(s"$time ", Style.Default),
+      Span(s"* $text", ChatTheme.systemStyle)
+    ))

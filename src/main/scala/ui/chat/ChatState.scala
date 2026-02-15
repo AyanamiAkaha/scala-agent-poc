@@ -1,7 +1,7 @@
 package com.frater260.dbagent.ui.chat
 
 import com.frater260.dbagent.commands.resolveModelName
-import com.frater260.nblesses.ScrollbackBuffer
+import com.frater260.nblesses.{ScrollbackBuffer, Line, Span, Style}
 import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.Promise
 
@@ -23,6 +23,10 @@ class ChatState(initial: ChatStateSnapshot = ChatStateSnapshot()):
     var current = state.get()
     while !state.compareAndSet(current, f(current)) do
       current = state.get()
+
+  def appendLine(line: Line): Unit = update(s => 
+    s.copy(chatBuffer = s.chatBuffer.append(line))
+  )
 
   def appendToChat(text: String): Unit = update(s => 
     s.copy(chatBuffer = s.chatBuffer.append(text))
