@@ -51,8 +51,14 @@ object ChatUI:
       clock("HH:mm:ss", statusStyle)
     ))
 
+  private def inputStyle(using Theme): Style = Style.Default
+  private def cursorStyle(using Theme): Style = Style.Default.withReverse
+  
   private def inputWidget(input: TextInput, view: ConstrainedTextInputView, maxLines: Int)(using Theme): Widget =
-    horizontally(Seq(
-      text("> ", promptStyle),
-      text(() => input.contents)
-    ))
+    InputWidgets.textInputWidgetStyled(
+      prompt = "> ",
+      input = input,
+      promptStyle = promptStyle,
+      inputStyle = inputStyle,
+      cursorStyle = cursorStyle
+    )
