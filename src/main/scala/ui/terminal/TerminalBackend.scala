@@ -147,8 +147,8 @@ class AnsiBackend extends TerminalBackend:
   override def flush(): Unit = out.flush()
 
   override def enterRawMode(): Unit =
-    // Put terminal into raw mode (no line buffering, no echo)
-    ProcessBuilder("stty", "-icanon", "-echo", "min", "1")
+    // Put terminal into raw mode (no line buffering, no echo, no CR->LF translation)
+    ProcessBuilder("stty", "-icanon", "-echo", "-icrnl", "min", "1")
       .redirectInput(ProcessBuilder.Redirect.INHERIT)
       .start()
       .waitFor()

@@ -50,7 +50,7 @@ object Key:
     b match
       // ── Ctrl combinations ──
       case 0  => Key.Ctrl('@')
-      case 10 => Key.Enter           // Ctrl+J / Line Feed — used as Shift+Enter substitute
+      case 10 => Key.Ctrl('J')       // Ctrl+J / Line Feed — inserts newline
       case 13 => Key.Enter           // Carriage Return
       case 9  => Key.Tab             // Ctrl+I
       case 27 => parseEscape(backend) // ESC — start of escape sequence
