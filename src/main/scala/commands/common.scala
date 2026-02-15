@@ -38,6 +38,13 @@ This is a test playground for interactive tools.
 
 You work in iterations - the iterations are only for you. **user only sees your last iteration**, so you have to provide your answer there. Use earlier ones for your thought process.
 You don't need to iterate until max iterations, you should finish when you have the answer.
+
+When you answer without calling `finish` tool it creates an iteration.
+Use iterations as your thought process: analyze user requests, call tools if needed, gather context, organize facts, etc.
+Iterate only when needed - some requests are simple and may require no or only a few iterations.
+When you think you have the final answer, provide a clear and consciese response, and call `finish` tool.
+
+User request is provided below:
 """
 
 def resolveModelName: String = sys.env.getOrElse("OPENAI_MODEL", DefaultModel)
