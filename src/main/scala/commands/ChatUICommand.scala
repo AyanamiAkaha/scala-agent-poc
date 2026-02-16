@@ -120,6 +120,17 @@ object ChatUICommand extends Command[ChatUICmdOptions]:
 
     private def handleQuestionKey(q: QuestionState, state: ChatState, key: Key): HandlerResult =
       key match
+        case Key.Up =>
+          q.moveSelection(-1)
+          HandlerResult.Consumed
+        case Key.Down =>
+          q.moveSelection(1)
+          HandlerResult.Consumed
+        case Key.Enter =>
+          val answer = q.options(q.selectedIndex)._2
+          state.answerQuestion(answer)
+          state.appendLine(formatUserMessage(s"[Selected: $answer]"))
+          HandlerResult.Consumed
         case Key.Char(c) if q.optionKeys.contains(c.toLower) =>
           val idx = q.optionKeys.indexOf(c.toLower)
           if idx < q.options.length then
